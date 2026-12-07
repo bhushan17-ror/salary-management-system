@@ -1,0 +1,13 @@
+
+# Logs
+/log/*.log
+
+# Temporary files
+/tmp/
+
+# Local environment variables
+.env
+.env.*
+
+# Keep example environment configuration
+!.env.example
