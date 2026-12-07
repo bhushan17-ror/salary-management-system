@@ -91,4 +91,49 @@ RSpec.describe "Api::V1::Employees", type: :request do
       expect(response.parsed_body["meta"]["total_count"]).to eq(13)
     end
   end
+
+  describe "GET /api/v1/employees/:id" do
+    let!(:employee) do
+      Employee.create!(
+        employee_code: "EMP100",
+        first_name: "John",
+        last_name: "Doe",
+        email: "john.doe@example.com",
+        country: "India",
+        department: "Engineering",
+        designation: "Software Engineer",
+        joining_date: Date.new(2024, 1, 1),
+        status: "active"
+      )
+    end
+
+    it "returns employee details" do
+      get "/api/v1/employees/#{employee.id}"
+
+      expect(response).to have_http_status(:ok)
+
+      json = response.parsed_body
+
+      expect(json["data"]).to include(
+        "employee_code" => "EMP100",
+        "first_name" => "John",
+        "last_name" => "Doe",
+        "email" => "john.doe@example.com",
+        "country" => "India",
+        "department" => "Engineering",
+        "designation" => "Software Engineer",
+        "status" => "active"
+      )
+    end
+
+    it "returns not found for a non-existing employee" do
+      get "/api/v1/employees/999999"
+
+      expect(response).to have_http_status(:not_found)
+
+      expect(response.parsed_body).to eq(
+        "error" => "Employee not found"
+      )
+    end
+  end
 end

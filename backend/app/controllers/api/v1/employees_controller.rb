@@ -5,6 +5,8 @@ module Api
       DEFAULT_PER_PAGE = 20
       MAX_PER_PAGE = 100
 
+      before_action :set_employee, only: [:show]
+
       def index
         employees = filtered_employees.order(:employee_code)
 
@@ -18,18 +20,7 @@ module Api
 
         render json: {
           data: paginated_employees.as_json(
-            only: [
-              :id,
-              :employee_code,
-              :first_name,
-              :last_name,
-              :email,
-              :country,
-              :department,
-              :designation,
-              :joining_date,
-              :status
-            ]
+            only: employee_attributes
           ),
           meta: {
             current_page: current_page,
@@ -40,7 +31,38 @@ module Api
         }, status: :ok
       end
 
+      def show
+        render json: {
+          data: @employee.as_json(only: employee_attributes)
+        }, status: :ok
+      end
+
       private
+
+      def set_employee
+        @employee = Employee.find_by(id: params[:id])
+
+        return if @employee
+
+        render json: {
+          error: "Employee not found"
+        }, status: :not_found
+      end
+
+      def employee_attributes
+        [
+          :id,
+          :employee_code,
+          :first_name,
+          :last_name,
+          :email,
+          :country,
+          :department,
+          :designation,
+          :joining_date,
+          :status
+        ]
+      end
 
       def filtered_employees
         employees = Employee.all
