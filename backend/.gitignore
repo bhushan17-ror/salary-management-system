@@ -1,6 +1,7 @@
 
 # Logs
 /log/*.log
+/log/.keep
 
 # Temporary files
 /tmp/
