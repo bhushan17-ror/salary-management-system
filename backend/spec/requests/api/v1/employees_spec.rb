@@ -21,13 +21,11 @@ RSpec.describe "Api::V1::Employees", type: :request do
 
     it "returns a successful response" do
       get "/api/v1/employees"
-
       expect(response).to have_http_status(:ok)
     end
 
     it "returns employees with pagination metadata" do
       get "/api/v1/employees"
-
       json = response.parsed_body
 
       expect(json["data"].size).to eq(20)
@@ -41,7 +39,6 @@ RSpec.describe "Api::V1::Employees", type: :request do
 
     it "returns the requested page" do
       get "/api/v1/employees", params: { page: 2, per_page: 10 }
-
       json = response.parsed_body
 
       expect(json["data"].size).to eq(10)
@@ -51,7 +48,6 @@ RSpec.describe "Api::V1::Employees", type: :request do
 
     it "limits the maximum page size to 100" do
       get "/api/v1/employees", params: { per_page: 500 }
-
       json = response.parsed_body
 
       expect(json["meta"]["per_page"]).to eq(100)
@@ -130,10 +126,101 @@ RSpec.describe "Api::V1::Employees", type: :request do
       get "/api/v1/employees/999999"
 
       expect(response).to have_http_status(:not_found)
-
       expect(response.parsed_body).to eq(
         "error" => "Employee not found"
       )
     end
   end
+
+  describe "POST /api/v1/employees" do
+    let(:valid_attributes) do
+      {
+        employee_code: "EMP200",
+        first_name: "Sarah",
+        last_name: "Wilson",
+        email: "sarah@example.com",
+        country: "India",
+        department: "Engineering",
+        designation: "Software Engineer",
+        joining_date: "2024-01-15",
+        status: "active"
+      }
+    end
+
+    it "creates an employee successfully" do
+      expect {
+        post "/api/v1/employees",
+             params: { employee: valid_attributes }
+      }.to change(Employee, :count).by(1)
+
+      expect(response).to have_http_status(:created)
+
+      json = response.parsed_body
+
+      expect(json["data"]).to include(
+        "employee_code" => "EMP200",
+        "first_name" => "Sarah",
+        "last_name" => "Wilson",
+        "email" => "sarah@example.com",
+        "country" => "India"
+      )
+    end
+
+    it "normalizes the employee email to lowercase" do
+      post "/api/v1/employees",
+           params: {
+             employee: valid_attributes.merge(
+               email: "SARAH@EXAMPLE.COM"
+             )
+           }
+
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body["data"]["email"]).to eq(
+        "sarah@example.com"
+      )
+    end
+
+    it "returns validation errors for invalid employee data" do
+      post "/api/v1/employees",
+           params: {
+             employee: valid_attributes.merge(first_name: nil)
+           }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["errors"]).to have_key("first_name")
+    end
+
+    it "does not create an employee with a duplicate employee code" do
+      Employee.create!(valid_attributes)
+
+      expect {
+        post "/api/v1/employees",
+             params: {
+               employee: valid_attributes.merge(
+                 email: "another@example.com"
+               )
+             }
+      }.not_to change(Employee, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it "does not create an employee with a duplicate email" do
+      Employee.create!(valid_attributes)
+
+      expect {
+        post "/api/v1/employees",
+             params: {
+               employee: valid_attributes.merge(
+                 employee_code: "EMP201",
+                 email: "SARAH@EXAMPLE.COM"
+               )
+             }
+      }.not_to change(Employee, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
 end
+
+

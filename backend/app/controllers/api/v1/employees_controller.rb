@@ -37,6 +37,20 @@ module Api
         }, status: :ok
       end
 
+      def create
+        employee = Employee.new(employee_params)
+
+        if employee.save
+          render json: {
+            data: employee.as_json(only: employee_attributes)
+          }, status: :created
+        else
+          render json: {
+            errors: employee.errors.to_hash
+          }, status: :unprocessable_content
+        end
+      end
+
       private
 
       def set_employee
@@ -47,6 +61,20 @@ module Api
         render json: {
           error: "Employee not found"
         }, status: :not_found
+      end
+
+      def employee_params
+        params.require(:employee).permit(
+          :employee_code,
+          :first_name,
+          :last_name,
+          :email,
+          :country,
+          :department,
+          :designation,
+          :joining_date,
+          :status
+        )
       end
 
       def employee_attributes
