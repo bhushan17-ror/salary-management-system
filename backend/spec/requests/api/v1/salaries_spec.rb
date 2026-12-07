@@ -100,7 +100,7 @@ RSpec.describe "Api::V1::Salaries", type: :request do
 
     it "creates salary components correctly" do
       post "/api/v1/employees/#{employee.id}/salaries",
-          params: { salary: valid_attributes }
+           params: { salary: valid_attributes }
 
       expect(response).to have_http_status(:created)
 
@@ -165,6 +165,36 @@ RSpec.describe "Api::V1::Salaries", type: :request do
            params: { salary: valid_attributes }
 
       expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe "GET /api/v1/salaries/:id" do
+    it "returns a salary record successfully" do
+      salary = employee.salaries.create!(valid_attributes)
+
+      get "/api/v1/salaries/#{salary.id}"
+
+      expect(response).to have_http_status(:ok)
+
+      json = response.parsed_body
+
+      expect(json["data"]).to include(
+        "id" => salary.id,
+        "employee_id" => employee.id,
+        "currency" => "INR"
+      )
+
+      expect(json["data"]["monthly_salary"].to_f).to eq(75_000.0)
+    end
+
+    it "returns not found for a non-existing salary record" do
+      get "/api/v1/salaries/999999"
+
+      expect(response).to have_http_status(:not_found)
+
+      expect(response.parsed_body).to eq(
+        "error" => "Salary record not found"
+      )
     end
   end
 end

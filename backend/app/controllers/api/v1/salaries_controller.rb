@@ -3,6 +3,7 @@ module Api
   module V1
     class SalariesController < ApplicationController
       before_action :set_employee, only: [:index, :create]
+      before_action :set_salary, only: [:show]
 
       def index
         salaries = @employee.salaries.order(effective_from: :desc)
@@ -30,6 +31,14 @@ module Api
         end
       end
 
+      def show
+        render json: {
+          data: @salary.as_json(
+            only: salary_attributes
+          )
+        }, status: :ok
+      end
+
       private
 
       def set_employee
@@ -39,6 +48,16 @@ module Api
 
         render json: {
           error: "Employee not found"
+        }, status: :not_found
+      end
+
+      def set_salary
+        @salary = Salary.find_by(id: params[:id])
+
+        return if @salary
+
+        render json: {
+          error: "Salary record not found"
         }, status: :not_found
       end
 
