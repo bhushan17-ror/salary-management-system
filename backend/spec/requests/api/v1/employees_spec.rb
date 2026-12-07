@@ -21,11 +21,13 @@ RSpec.describe "Api::V1::Employees", type: :request do
 
     it "returns a successful response" do
       get "/api/v1/employees"
+
       expect(response).to have_http_status(:ok)
     end
 
     it "returns employees with pagination metadata" do
       get "/api/v1/employees"
+
       json = response.parsed_body
 
       expect(json["data"].size).to eq(20)
@@ -39,6 +41,7 @@ RSpec.describe "Api::V1::Employees", type: :request do
 
     it "returns the requested page" do
       get "/api/v1/employees", params: { page: 2, per_page: 10 }
+
       json = response.parsed_body
 
       expect(json["data"].size).to eq(10)
@@ -48,6 +51,7 @@ RSpec.describe "Api::V1::Employees", type: :request do
 
     it "limits the maximum page size to 100" do
       get "/api/v1/employees", params: { per_page: 500 }
+
       json = response.parsed_body
 
       expect(json["meta"]["per_page"]).to eq(100)
@@ -221,7 +225,7 @@ RSpec.describe "Api::V1::Employees", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
     end
   end
-  
+
   describe "PATCH /api/v1/employees/:id" do
     let!(:employee) do
       Employee.create!(
@@ -343,6 +347,59 @@ RSpec.describe "Api::V1::Employees", type: :request do
       expect(response.parsed_body).to eq(
         "error" => "Employee not found"
       )
+    end
+  end
+
+  describe "DELETE /api/v1/employees/:id" do
+    let!(:employee) do
+      Employee.create!(
+        employee_code: "EMP400",
+        first_name: "Robert",
+        last_name: "Taylor",
+        email: "robert@example.com",
+        country: "India",
+        department: "Engineering",
+        designation: "Software Engineer",
+        joining_date: Date.new(2024, 1, 1),
+        status: "active"
+      )
+    end
+
+    it "deletes an employee without salary history" do
+      expect {
+        delete "/api/v1/employees/#{employee.id}"
+      }.to change(Employee, :count).by(-1)
+
+      expect(response).to have_http_status(:no_content)
+    end
+
+    it "returns not found for a non-existing employee" do
+      delete "/api/v1/employees/999999"
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body).to eq(
+        "error" => "Employee not found"
+      )
+    end
+
+    it "prevents deleting an employee with salary history" do
+      Salary.create!(
+        employee: employee,
+        monthly_salary: 75_000,
+        currency: "INR",
+        effective_from: Date.new(2026, 1, 1),
+        components: {
+          basic: 50_000,
+          allowances: 25_000
+        }
+      )
+
+      expect {
+        delete "/api/v1/employees/#{employee.id}"
+      }.not_to change(Employee, :count)
+
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body["errors"]).to be_present
     end
   end
 end

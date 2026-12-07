@@ -5,7 +5,7 @@ module Api
       DEFAULT_PER_PAGE = 20
       MAX_PER_PAGE = 100
 
-      before_action :set_employee, only: [:show, :update]
+      before_action :set_employee, only: [:show, :update, :destroy]
 
       def index
         employees = filtered_employees.order(:employee_code)
@@ -60,6 +60,16 @@ module Api
           render json: {
             errors: @employee.errors.to_hash
           }, status: :unprocessable_content
+        end
+      end
+
+      def destroy
+        if @employee.destroy
+          head :no_content
+        else
+          render json: {
+            errors: @employee.errors.to_hash
+          }, status: :conflict
         end
       end
 
