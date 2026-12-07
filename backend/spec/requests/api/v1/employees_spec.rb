@@ -221,6 +221,128 @@ RSpec.describe "Api::V1::Employees", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
     end
   end
+  
+  describe "PATCH /api/v1/employees/:id" do
+    let!(:employee) do
+      Employee.create!(
+        employee_code: "EMP300",
+        first_name: "John",
+        last_name: "Doe",
+        email: "john.doe@example.com",
+        country: "India",
+        department: "Engineering",
+        designation: "Software Engineer",
+        joining_date: Date.new(2024, 1, 1),
+        status: "active"
+      )
+    end
+
+    it "updates employee details successfully" do
+      patch "/api/v1/employees/#{employee.id}",
+            params: {
+              employee: {
+                first_name: "David",
+                department: "Finance"
+              }
+            }
+
+      expect(response).to have_http_status(:ok)
+
+      json = response.parsed_body
+
+      expect(json["data"]).to include(
+        "first_name" => "David",
+        "department" => "Finance"
+      )
+
+      expect(employee.reload.first_name).to eq("David")
+      expect(employee.department).to eq("Finance")
+    end
+
+    it "normalizes email to lowercase when updating" do
+      patch "/api/v1/employees/#{employee.id}",
+            params: {
+              employee: {
+                email: "JOHN.NEW@EXAMPLE.COM"
+              }
+            }
+
+      expect(response).to have_http_status(:ok)
+      expect(employee.reload.email).to eq("john.new@example.com")
+    end
+
+    it "returns validation errors for invalid data" do
+      patch "/api/v1/employees/#{employee.id}",
+            params: {
+              employee: {
+                first_name: nil
+              }
+            }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["errors"]).to have_key("first_name")
+    end
+
+    it "does not allow a duplicate employee code" do
+      another_employee = Employee.create!(
+        employee_code: "EMP301",
+        first_name: "Jane",
+        last_name: "Smith",
+        email: "jane.smith@example.com",
+        country: "USA",
+        department: "HR",
+        designation: "HR Manager",
+        joining_date: Date.new(2024, 1, 1),
+        status: "active"
+      )
+
+      patch "/api/v1/employees/#{employee.id}",
+            params: {
+              employee: {
+                employee_code: another_employee.employee_code
+              }
+            }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(employee.reload.employee_code).to eq("EMP300")
+    end
+
+    it "does not allow a duplicate email" do
+      another_employee = Employee.create!(
+        employee_code: "EMP302",
+        first_name: "Jane",
+        last_name: "Smith",
+        email: "jane.smith@example.com",
+        country: "USA",
+        department: "HR",
+        designation: "HR Manager",
+        joining_date: Date.new(2024, 1, 1),
+        status: "active"
+      )
+
+      patch "/api/v1/employees/#{employee.id}",
+            params: {
+              employee: {
+                email: another_employee.email
+              }
+            }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(employee.reload.email).to eq("john.doe@example.com")
+    end
+
+    it "returns not found for a non-existing employee" do
+      patch "/api/v1/employees/999999",
+            params: {
+              employee: {
+                first_name: "David"
+              }
+            }
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body).to eq(
+        "error" => "Employee not found"
+      )
+    end
+  end
 end
-
-

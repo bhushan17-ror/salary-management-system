@@ -5,7 +5,7 @@ module Api
       DEFAULT_PER_PAGE = 20
       MAX_PER_PAGE = 100
 
-      before_action :set_employee, only: [:show]
+      before_action :set_employee, only: [:show, :update]
 
       def index
         employees = filtered_employees.order(:employee_code)
@@ -47,6 +47,18 @@ module Api
         else
           render json: {
             errors: employee.errors.to_hash
+          }, status: :unprocessable_content
+        end
+      end
+
+      def update
+        if @employee.update(employee_params)
+          render json: {
+            data: @employee.as_json(only: employee_attributes)
+          }, status: :ok
+        else
+          render json: {
+            errors: @employee.errors.to_hash
           }, status: :unprocessable_content
         end
       end
