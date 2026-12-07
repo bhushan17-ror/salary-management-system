@@ -6,7 +6,7 @@ Rails.application.routes.draw do
         resources :salaries, only: [:index, :create]
       end
 
-      resources :salaries, only: [:show, :update]
+      resources :salaries, only: [:show]
     end
   end
 
